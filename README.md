@@ -8,7 +8,13 @@ This localhost-only training app intentionally includes outdated dependencies in
 
 [SonarQube Cloud](https://sonarcloud.io/dashboard?id=vc4u2c_vulnerable-node-demo) scans the source on GitHub. The reset baseline includes a weak digest for a fixed string in `src/demo-integrity.mjs`. Only its offline test imports the fixture. It has no route, network, user input, credentials or production security role. The hub requests a separate source fix through Codex and checks the proposed digest independently. Use the hub reset workflow to repeat both exercises.
 
-## Run
+## GitHub Actions
+
+[Start the guided demo](https://vc4u2c.github.io/github-action-codex/) or [open Application CI](https://github.com/vc4u2c/vulnerable-node-demo/actions/workflows/ci.yml). The demo requires only a browser. GitHub hosts the application tests, workflow runs and dashboard.
+
+For [SonarQube OIDC setup](https://github.com/vc4u2c/github-action-codex/blob/main/docs/setup.md#sonarqube-oidc-on-github-actions), enable secretless analysis in SonarQube first. Run Application CI on `main` with **Check SonarQube OIDC only** selected. This check exchanges a GitHub identity for a short-lived analysis token without scanning code. After it succeeds, switch off SonarQube automatic analysis for this project, set the application repository variable `SONAR_OIDC` to `true` and run Application CI again with the check box clear. Keep only one analysis method enabled.
+
+## Optional development
 
 Requires Node.js 22 or newer.
 

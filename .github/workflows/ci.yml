@@ -4,10 +4,16 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      check_oidc:
+        description: Check SonarQube OIDC only, without submitting an analysis
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
   test:
+    if: github.event_name != 'workflow_dispatch' || !inputs.check_oidc
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -19,9 +25,49 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm test
+  sonar:
+    name: SonarQube via GitHub OIDC
+    if: >-
+      (vars.SONAR_OIDC == 'true' || (github.event_name == 'workflow_dispatch' && inputs.check_oidc)) &&
+      ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      # This job never installs dependencies, executes the app or receives GitHub App credentials.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ !inputs.check_oidc }}
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Exchange GitHub OIDC for project analysis access
+        id: auth
+        uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2.0
+        with:
+          export-env: 'false'
+      - name: Analyze source on GitHub Actions
+        if: ${{ !inputs.check_oidc }}
+        uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
+        env:
+          SONAR_TOKEN: ${{ steps.auth.outputs.sonar-token }}
+        with:
+          args: >-
+            -Dsonar.organization=${{ steps.auth.outputs.organization }}
+            -Dsonar.projectKey=${{ steps.auth.outputs.project-key }}
+            -Dsonar.sources=src
+            -Dsonar.tests=test
+      - name: Report the authentication check
+        if: inputs.check_oidc
+        run: echo 'SonarQube accepted GitHub OIDC. No analysis was submitted.' >> "$GITHUB_STEP_SUMMARY"
   notify-hub:
-    needs: test
-    if: always() && github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && vars.HUB_REPOSITORY != ''
+    needs: [test, sonar]
+    if: >-
+      always() && (github.event_name == 'push' ||
+      (github.event_name == 'workflow_dispatch' && !inputs.check_oidc && needs.sonar.result == 'success')) &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && vars.HUB_REPOSITORY != ''
     runs-on: ubuntu-latest
     permissions: {}
     steps:
