@@ -2,7 +2,11 @@
 
 A small product catalog API with deliberately vulnerable **lodash 4.17.20** and **minimist 1.2.5** dependencies. This is the target repository for the sibling **github-action-codex** vulnerability hub.
 
-The app binds to localhost and is intended for dependency-remediation demonstrations. Keep the initial vulnerable dependency versions until you run the hub workflow.
+This localhost-only training app intentionally includes outdated dependencies in its reset baseline. Do not deploy it or use it with real data.
+
+## SonarQube exercise
+
+[SonarQube Cloud](https://sonarcloud.io/dashboard?id=vc4u2c_vulnerable-node-demo) scans the source on GitHub. The reset baseline includes a weak digest for a fixed string in `src/demo-integrity.mjs`. Only its offline test imports the fixture. It has no route, network, user input, credentials or production security role. The hub requests a separate source fix through Codex and checks the proposed digest independently. Use the hub reset workflow to repeat both exercises.
 
 ## Run
 
@@ -32,4 +36,4 @@ After a PR is merged to main, a separate notification job requests a hub scan. I
 
 The register closes a finding only after a successful default-branch rescan confirms it is gone. The central hub owns the dashboard, register, scanning utilities, and skill; this repository owns the application and its tests.
 
-To repeat the demo after fixing it, run **Reset demo** in the central hub and merge its reset PR. It restores the pinned vulnerable manifests, source, and tests while preserving this repository?s workflows and documentation. The next scan reopens the same central issue. For a local rehearsal that leaves this checkout unchanged, use **npm run demo:reset** and **npm run demo:fix** from the hub.
+To repeat the demo after fixing it, run **Reset demo** in the central hub and merge its reset PR. It restores the pinned vulnerable manifests, source, and tests while preserving this repository’s workflows and documentation. The next scan reopens the same central issue. For a local rehearsal that leaves this checkout unchanged, use **npm run demo:reset** and **npm run demo:fix** from the hub.
